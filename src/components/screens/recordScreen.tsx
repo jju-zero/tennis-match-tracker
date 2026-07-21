@@ -3,7 +3,7 @@ import { ArrowLeft, Flag, RotateCcw, Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { AppShell, FixedAction } from "@/components/tennis/appLayout";
-import { roundLabel, sideRate } from "@/lib/tennis";
+import { roundDisplayText, sideRate } from "@/lib/tennis";
 import type { MatchRecord, Stats } from "@/types/tennis";
 
 type ServeSide = "deuce" | "ad";
@@ -57,7 +57,7 @@ export function RecordScreen({
               大会
             </button>
             <p className="text-sm text-slate-400">
-              {match.tournament} · {roundLabel(match.round)} · {match.grade}
+              {match.tournament} · {roundDisplayText(match)} · {match.grade}
             </p>
             <h1 className="mt-1 text-2xl font-semibold">vs {match.opponent}</h1>
           </div>

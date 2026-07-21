@@ -1,8 +1,10 @@
 import type {
+  CompetitionType,
   DrawSize,
   EditMatchForm,
   EventType,
   Grade,
+  MatchFormat,
   MatchRecord,
   MatchStatus,
   PrepareMatchForm,
@@ -32,10 +34,13 @@ export const emptyStats: Stats = {
   sideOut: 0,
 };
 
-export const gradeOptions: Grade[] = ["4A", "4B", "4C", "4D"];
-export const eventOptions: EventType[] = ["U12男子シングルス", "U14シングルス"];
+export const gradeOptions: Grade[] = ["4A", "4B", "4C", "4D", "その他"];
+export const eventOptions: Exclude<EventType, "">[] = ["U12男子シングルス", "U14シングルス"];
 export const drawSizeOptions: DrawSize[] = ["qualifying", "main"];
 export const mainRoundOptions: Round[] = ["R128", "R64", "R32", "R16", "QF", "SF", "F"];
+export const otherMainRoundOptions: Round[] = ["1R", "2R", "3R", "QF", "SF", "F"];
+export const matchFormatOptions: Exclude<MatchFormat, "">[] = ["singles", "doubles"];
+export const competitionTypeOptions: Exclude<CompetitionType, "">[] = ["individual", "team"];
 
 export function createDefaultTournamentForm(): TournamentForm {
   return {
@@ -49,17 +54,27 @@ export function createDefaultTournamentForm(): TournamentForm {
 }
 
 export function createEditMatchForm(match?: MatchRecord | null): EditMatchForm {
+  const grade = match?.grade ?? "4C";
+  const drawSize = match?.drawSize ?? "main";
+  const round =
+    match?.round && roundOptionsForDraw(drawSize, grade).includes(match.round)
+      ? match.round
+      : firstRound(drawSize, grade);
+
   return {
     id: match?.id ?? "",
     tournamentId: match?.tournamentId ?? "",
     date: match?.date ?? getTodayString(),
     tournament: match?.tournament ?? "",
-    grade: match?.grade ?? "4C",
+    grade,
     event: match?.event ?? "U12男子シングルス",
     drawUrl: "",
     memo: "",
-    drawSize: match?.drawSize ?? "main",
-    round: match?.round ?? "R128",
+    drawSize,
+    round,
+    roundMemo: match?.roundMemo ?? "",
+    matchFormat: match?.matchFormat ?? "",
+    competitionType: match?.competitionType ?? "",
     opponentRegistrationNumber: match?.opponentRegistrationNumber ?? "",
     opponent: match?.opponent ?? "",
     opponentMemo: match?.opponentMemo ?? "",
@@ -100,6 +115,9 @@ export function createMatchForTournament(
     status: MatchStatus;
     drawSize?: DrawSize;
     round: Round;
+    roundMemo?: string;
+    matchFormat?: MatchFormat;
+    competitionType?: CompetitionType;
     opponentRegistrationNumber?: string;
     opponent: string;
     opponentMemo: string;
@@ -114,6 +132,9 @@ export function createMatchForTournament(
     event: tournament.event,
     drawSize: input.drawSize ?? tournament.drawSize,
     round: input.round,
+    roundMemo: input.roundMemo ?? "",
+    matchFormat: input.matchFormat ?? "",
+    competitionType: input.competitionType ?? "",
     opponentRegistrationNumber: input.opponentRegistrationNumber ?? "",
     opponent: input.opponent,
     opponentMemo: input.opponentMemo,
@@ -132,21 +153,25 @@ export function validateTournamentForm(form: TournamentForm) {
   if (!form.date) errors.date = "日付を入力してください。";
   if (!form.tournament.trim()) errors.tournament = "大会名を入力してください。";
   if (!form.grade) errors.grade = "グレードを選択してください。";
-  if (!form.event) errors.event = "種目を選択してください。";
+  if (form.grade !== "その他" && !form.event) errors.event = "種目を選択してください。";
   return errors;
+}
+
+export function tournamentMetaText(item: Pick<Tournament | MatchRecord, "date" | "grade" | "event">) {
+  return [item.date, item.grade, item.event].filter(Boolean).join(" · ");
 }
 
 export function validateEditMatchForm(form: EditMatchForm) {
   const errors: Record<string, string> = {};
-  if (!form.opponent.trim()) {
+  if (form.grade !== "その他" && !form.opponent.trim()) {
     errors.opponent = "相手の名前を入力してください。";
   }
   return errors;
 }
 
-export function validatePrepareMatchForm(form: PrepareMatchForm) {
+export function validatePrepareMatchForm(form: PrepareMatchForm, grade?: Grade) {
   const errors: Record<string, string> = {};
-  if (!form.opponent.trim()) {
+  if (grade !== "その他" && !form.opponent.trim()) {
     errors.opponent = "相手の名前を入力してください。";
   }
   return errors;
@@ -233,23 +258,49 @@ export function updateTournamentMetadataAndMatch(
   };
 }
 
-export function firstRound(draw: DrawSize | Pick<PrepareMatchForm, "drawSize" | "round">): Round {
-  if (typeof draw === "string") return draw === "qualifying" ? "QUALIFYING" : "R128";
+export function firstRound(
+  draw: DrawSize | Pick<PrepareMatchForm, "drawSize" | "round">,
+  grade?: Grade,
+): Round {
+  if (typeof draw === "string") {
+    return draw === "qualifying" ? "QUALIFYING" : roundOptionsForDraw(draw, grade)[0];
+  }
   return draw.drawSize === "qualifying" ? "QUALIFYING" : draw.round;
 }
 
-export function roundOptionsForDraw(drawSize: DrawSize): Round[] {
+export function roundOptionsForDraw(drawSize: DrawSize, grade?: Grade): Round[] {
   if (drawSize === "qualifying") return ["QUALIFYING"];
+  if (grade === "その他") return otherMainRoundOptions;
   return mainRoundOptions;
 }
 
-export function roundLabel(round: Round) {
+export function roundLabel(round: Round, grade?: Grade) {
+  if (grade === "その他") {
+    const otherLabels: Record<Round, string> = {
+      QUALIFYING: "予選",
+      R128: "R128",
+      R64: "R64",
+      R32: "R32",
+      R16: "R16",
+      "1R": "1R",
+      "2R": "2R",
+      "3R": "3R",
+      QF: "QF",
+      SF: "SF",
+      F: "F",
+    };
+    return otherLabels[round];
+  }
+
   const labels: Record<Round, string> = {
     QUALIFYING: "予選",
     R128: "128強",
     R64: "64強",
     R32: "32強",
     R16: "16強",
+    "1R": "1R",
+    "2R": "2R",
+    "3R": "3R",
     QF: "8強",
     SF: "4強",
     F: "決勝",
@@ -261,8 +312,30 @@ export function drawSizeLabel(drawSize: DrawSize) {
   return drawSize === "qualifying" ? "予選" : "本戦";
 }
 
-export function nextRound(round: Round): Round | null {
-  const order = mainRoundOptions;
+export function matchFormatLabel(matchFormat: MatchFormat) {
+  const labels: Record<MatchFormat, string> = {
+    "": "未選択",
+    singles: "シングルス",
+    doubles: "ダブルス",
+  };
+  return labels[matchFormat];
+}
+
+export function competitionTypeLabel(competitionType: CompetitionType) {
+  const labels: Record<CompetitionType, string> = {
+    "": "未選択",
+    individual: "個人戦",
+    team: "団体戦",
+  };
+  return labels[competitionType];
+}
+
+export function roundDisplayText(match: Pick<MatchRecord, "round" | "roundMemo" | "grade">) {
+  return [roundLabel(match.round, match.grade), match.roundMemo.trim()].filter(Boolean).join(" · ");
+}
+
+export function nextRound(round: Round, grade?: Grade): Round | null {
+  const order = roundOptionsForDraw("main", grade);
   if (round === "QUALIFYING") return round;
   const index = order.indexOf(round);
   if (index < 0 || index === order.length - 1) return null;
@@ -277,8 +350,8 @@ export function nextRoundForTournament(tournament: Tournament) {
   const latestDoneWin = sorted
     .filter((match) => match.status === "done" && match.result === "win")
     .at(-1);
-  if (!latestDoneWin) return firstRound(tournament.drawSize);
-  return nextRoundInDraw(latestDoneWin.round, latestDoneWin.drawSize);
+  if (!latestDoneWin) return firstRound(tournament.drawSize, tournament.grade);
+  return nextRoundInDraw(latestDoneWin.round, latestDoneWin.drawSize, tournament.grade);
 }
 
 export function sortMatchesByRound(matches: MatchRecord[], drawSize?: DrawSize) {
@@ -286,14 +359,19 @@ export function sortMatchesByRound(matches: MatchRecord[], drawSize?: DrawSize) 
     qualifying: 0,
     main: 1,
   };
-  const mainOrder = roundOptionsForDraw("main");
   return matches
     .slice()
     .sort((a, b) => {
       const drawDiff = drawOrder[a.drawSize ?? drawSize ?? "main"] - drawOrder[b.drawSize ?? drawSize ?? "main"];
       if (drawDiff !== 0) return drawDiff;
-      return mainOrder.indexOf(a.round) - mainOrder.indexOf(b.round);
+      return roundOrderIndex(a) - roundOrderIndex(b);
     });
+}
+
+function roundOrderIndex(match: MatchRecord) {
+  const order = roundOptionsForDraw(match.drawSize, match.grade);
+  const index = order.indexOf(match.round);
+  return index >= 0 ? index : Number.MAX_SAFE_INTEGER;
 }
 
 export function tournamentProgressText(tournament: Tournament) {
@@ -303,12 +381,12 @@ export function tournamentProgressText(tournament: Tournament) {
   const sorted = sortMatchesByRound(tournament.matches, tournament.drawSize);
   const latest = sorted[sorted.length - 1];
   if (!latest) return "試合未作成";
-  if (latest.status !== "done") return `${roundLabel(latest.round)} ${matchStatusText(latest)}`;
+  if (latest.status !== "done") return `${roundLabel(latest.round, tournament.grade)} ${matchStatusText(latest)}`;
   if (latest.result === "win" && latest.round !== "F") {
-    const next = nextRoundInDraw(latest.round, latest.drawSize);
-    return next ? `${roundLabel(next)} へ` : roundLabel(latest.round);
+    const next = nextRoundInDraw(latest.round, latest.drawSize, tournament.grade);
+    return next ? `${roundLabel(next, tournament.grade)} へ` : roundLabel(latest.round, tournament.grade);
   }
-  return roundLabel(latest.round);
+  return roundLabel(latest.round, tournament.grade);
 }
 
 export function matchStatusText(match: MatchRecord) {
@@ -437,8 +515,8 @@ function round(value: number, decimals: number) {
   return Number(value.toFixed(decimals));
 }
 
-function nextRoundInDraw(round: Round, drawSize: DrawSize): Round | null {
-  const order = roundOptionsForDraw(drawSize);
+function nextRoundInDraw(round: Round, drawSize: DrawSize, grade?: Grade): Round | null {
+  const order = roundOptionsForDraw(drawSize, grade);
   if (round === "QUALIFYING") return round;
   const index = order.indexOf(round);
   if (index < 0 || index === order.length - 1) return null;

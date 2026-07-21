@@ -13,6 +13,7 @@ import {
 import {
   buildSummary,
   getTournamentStatus,
+  tournamentMetaText,
 } from "@/lib/tennis";
 import { getApprovedTournamentPoints } from "@/lib/kanto-points";
 import type { Tournament } from "@/types/tennis";
@@ -42,7 +43,7 @@ export function HomeScreen({
           <Image src="/logo.svg" alt="Tennis Racket Logo" width={48} height={48} />
           <div>
             <p className="text-sm font-medium text-slate-400">ジュニアテニス</p>
-            <h1 className="mt-1 text-3xl font-semibold tracking-normal">大会記録</h1>
+            <h1 className="text-3xl font-semibold tracking-normal">大会記録</h1>
           </div>
         </div>
         <Button
@@ -121,7 +122,7 @@ function TournamentCard({
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{tournament.name}</p>
           <p className="mt-1 text-sm text-slate-400">
-            {tournament.date} · {tournament.grade} · {tournament.event}
+            {tournamentMetaText(tournament)}
           </p>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
             <TournamentMetric label="勝敗" value={`${wins}-${losses}`} />

@@ -11,13 +11,16 @@ import {
   SectionTitle,
 } from "@/components/tennis/appLayout";
 import {
+  competitionTypeLabel,
   firstServeRate,
+  matchFormatLabel,
   matchStatusText,
   perTen,
   returnRate,
-  roundLabel,
+  roundDisplayText,
   sideRate,
   successRate,
+  tournamentMetaText,
   totalGames,
   totalMisses,
 } from "@/lib/tennis";
@@ -35,12 +38,21 @@ export function MatchDetailScreen({
   onResume: () => void;
 }) {
   const games = totalGames(match);
+  const opponentLabel = match.opponent || "対戦相手未入力";
+  const otherItems: Array<[string, string]> =
+    match.grade === "その他"
+      ? [
+          ["形式", matchFormatLabel(match.matchFormat)],
+          ["大会区分", competitionTypeLabel(match.competitionType)],
+          ["ラウンドメモ", match.roundMemo || "なし"],
+        ]
+      : [];
 
   return (
     <AppShell bottomPadding={match.status !== "done"}>
       <ScreenHeader
         title={match.tournament}
-        subtitle={`${match.date} · ${match.grade} · ${match.event}`}
+        subtitle={tournamentMetaText(match)}
         onBack={onBack}
         action={
           <Button
@@ -60,7 +72,7 @@ export function MatchDetailScreen({
             <div>
               <CardTitle>{match.score || matchStatusText(match)}</CardTitle>
               <CardDescription className="mt-2 text-slate-400">
-                {roundLabel(match.round)} · vs {match.opponent || "相手未定"}
+                {roundDisplayText(match)} · vs {opponentLabel}
               </CardDescription>
             </div>
             <ResultBadge result={match.result} status={match.status} />
@@ -72,6 +84,8 @@ export function MatchDetailScreen({
           <GameCount label="合計" value={`${games}G`} tone="text-slate-100" />
         </CardContent>
       </Card>
+
+      {otherItems.length > 0 && <DetailSection title="その他大会" items={otherItems} />}
 
       <DetailSection
         title="サーブ"

@@ -9,12 +9,23 @@ export type Screen =
   | "matchDetail"
   | "edit";
 
-export type Grade = "4A" | "4B" | "4C" | "4D";
-export type EventType = "U12男子シングルス" | "U14シングルス";
+export type Grade = "4A" | "4B" | "4C" | "4D" | "その他";
+export type EventType = "" | "U12男子シングルス" | "U14シングルス";
 export type Result = "win" | "loss" | null;
 export type Trend = "up" | "down" | "flat";
 export type DrawSize = "qualifying" | "main";
-export type Round = "QUALIFYING" | "R128" | "R64" | "R32" | "R16" | "QF" | "SF" | "F";
+export type Round =
+  | "QUALIFYING"
+  | "R128"
+  | "R64"
+  | "R32"
+  | "R16"
+  | "1R"
+  | "2R"
+  | "3R"
+  | "QF"
+  | "SF"
+  | "F";
 
 export type Stats = {
   firstIn: number;
@@ -37,6 +48,8 @@ export type Stats = {
 
 export type MatchStatus = "draft" | "done" | "recording";
 export type TournamentStatus = "draft" | "active" | "eliminated" | "champion" | "done";
+export type MatchFormat = "" | "singles" | "doubles";
+export type CompetitionType = "" | "individual" | "team";
 
 export type MatchRecord = {
   id: string;
@@ -47,6 +60,9 @@ export type MatchRecord = {
   event: EventType;
   drawSize: DrawSize;
   round: Round;
+  roundMemo: string;
+  matchFormat: MatchFormat;
+  competitionType: CompetitionType;
   opponentRegistrationNumber: string;
   opponent: string;
   opponentMemo: string;
@@ -87,6 +103,9 @@ export type EditMatchForm = TournamentForm & {
   status: MatchStatus;
   drawSize: DrawSize;
   round: Round;
+  roundMemo: string;
+  matchFormat: MatchFormat;
+  competitionType: CompetitionType;
   opponentRegistrationNumber: string;
   opponent: string;
   opponentMemo: string;
@@ -99,6 +118,9 @@ export type EditMatchForm = TournamentForm & {
 export type PrepareMatchForm = {
   drawSize: DrawSize;
   round: Round;
+  roundMemo: string;
+  matchFormat: MatchFormat;
+  competitionType: CompetitionType;
   opponentRegistrationNumber: string;
   opponent: string;
   opponentMemo: string;

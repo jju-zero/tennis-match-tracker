@@ -23,11 +23,13 @@ import {
   findMatchById,
   findTournamentById,
   flattenMatches,
+  firstRound,
   getTournamentStatusAfterMatch,
   nextRoundForTournament,
   normalizeTournamentUrl,
   parseScore,
   replaceMatchInTournaments,
+  roundOptionsForDraw,
   sortMatchesByRecent,
   sortMatchesByRound,
   validateEditMatchForm,
@@ -105,6 +107,9 @@ export function TennisApp() {
   const [prepareForm, setPrepareForm] = useState<PrepareMatchForm>({
     drawSize: "main",
     round: "R128",
+    roundMemo: "",
+    matchFormat: "",
+    competitionType: "",
     opponentRegistrationNumber: "",
     opponent: "",
     opponentMemo: "",
@@ -218,10 +223,16 @@ export function TennisApp() {
       setSelectedTournament(findTournamentById(tournaments, nextMatch.tournamentId));
 
       if (route.screen === "prepareMatch") {
+        const roundOptions = roundOptionsForDraw(nextMatch.drawSize, nextMatch.grade);
         setPrepareMatch(nextMatch);
         setPrepareForm({
           drawSize: nextMatch.drawSize,
-          round: nextMatch.round,
+          round: roundOptions.includes(nextMatch.round)
+            ? nextMatch.round
+            : firstRound(nextMatch.drawSize, nextMatch.grade),
+          roundMemo: nextMatch.roundMemo,
+          matchFormat: nextMatch.matchFormat,
+          competitionType: nextMatch.competitionType,
           opponentRegistrationNumber: nextMatch.opponentRegistrationNumber,
           opponent: nextMatch.opponent,
           opponentMemo: nextMatch.opponentMemo,
@@ -301,7 +312,7 @@ export function TennisApp() {
     const firstMatch = createMatchForTournament(tournament, {
       status: "draft",
       drawSize: "main",
-      round: "R128",
+      round: firstRound("main", tournament.grade),
       opponent: "",
       opponentMemo: "",
     });
@@ -512,11 +523,15 @@ export function TennisApp() {
   }
 
   function openPrepareMatch(match: MatchRecord, nextErrors: Record<string, string> = {}) {
+    const roundOptions = roundOptionsForDraw(match.drawSize, match.grade);
     setSelectedMatch(match);
     setPrepareMatch(match);
     setPrepareForm({
       drawSize: match.drawSize,
-      round: match.round,
+      round: roundOptions.includes(match.round) ? match.round : firstRound(match.drawSize, match.grade),
+      roundMemo: match.roundMemo,
+      matchFormat: match.matchFormat,
+      competitionType: match.competitionType,
       opponentRegistrationNumber: match.opponentRegistrationNumber,
       opponent: match.opponent,
       opponentMemo: match.opponentMemo,
@@ -534,6 +549,9 @@ export function TennisApp() {
       ...match,
       drawSize: prepareForm.drawSize,
       round: prepareForm.drawSize === "qualifying" ? "QUALIFYING" : prepareForm.round,
+      roundMemo: prepareForm.roundMemo.trim(),
+      matchFormat: prepareForm.matchFormat,
+      competitionType: prepareForm.competitionType,
       opponentRegistrationNumber: prepareForm.opponentRegistrationNumber.trim(),
       opponent: prepareForm.opponent.trim(),
       opponentMemo: prepareForm.opponentMemo.trim(),
@@ -550,7 +568,7 @@ export function TennisApp() {
     const match = prepareMatch ? findMatchById(tournaments, prepareMatch.id) ?? prepareMatch : null;
     if (!match) return;
 
-    const nextErrors = validatePrepareMatchForm(prepareForm);
+    const nextErrors = validatePrepareMatchForm(prepareForm, match.grade);
     setPrepareErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -559,6 +577,9 @@ export function TennisApp() {
       status: "recording",
       drawSize: prepareForm.drawSize,
       round: prepareForm.drawSize === "qualifying" ? "QUALIFYING" : prepareForm.round,
+      roundMemo: prepareForm.roundMemo.trim(),
+      matchFormat: prepareForm.matchFormat,
+      competitionType: prepareForm.competitionType,
       opponentRegistrationNumber: prepareForm.opponentRegistrationNumber.trim(),
       opponent: prepareForm.opponent.trim(),
       opponentMemo: prepareForm.opponentMemo.trim(),
@@ -590,6 +611,9 @@ export function TennisApp() {
       ...targetMatch,
       drawSize: editForm.drawSize,
       round: editForm.round,
+      roundMemo: editForm.roundMemo.trim(),
+      matchFormat: editForm.matchFormat,
+      competitionType: editForm.competitionType,
       opponentRegistrationNumber: editForm.opponentRegistrationNumber.trim(),
       opponent: editForm.opponent.trim(),
       opponentMemo: editForm.opponentMemo.trim(),
@@ -640,7 +664,7 @@ export function TennisApp() {
   }
 
   function resumeMatch(match: MatchRecord) {
-    if (!match.opponent.trim()) {
+    if (match.grade !== "その他" && !match.opponent.trim()) {
       openPrepareMatch(match, {
         opponent: "記録開始前に相手の名前を入力してください。",
       });

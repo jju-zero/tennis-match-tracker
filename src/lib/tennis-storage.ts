@@ -1,8 +1,10 @@
-import { firstRound, normalizeStats } from "@/lib/tennis";
+import { firstRound, normalizeStats, roundOptionsForDraw } from "@/lib/tennis";
 import type {
+  CompetitionType,
   DrawSize,
   EventType,
   Grade,
+  MatchFormat,
   MatchRecord,
   Round,
   StoredState,
@@ -19,11 +21,14 @@ type LegacyRound = Round | "MAIN";
 
 type LegacyMatch = Omit<
   MatchRecord,
-  "tournamentId" | "drawSize" | "round" | "opponentRegistrationNumber"
+  "tournamentId" | "drawSize" | "round" | "roundMemo" | "matchFormat" | "competitionType" | "opponentRegistrationNumber"
 > & {
   tournamentId?: string;
   drawSize?: LegacyDrawSize;
   round?: LegacyRound;
+  roundMemo?: string;
+  matchFormat?: MatchFormat;
+  competitionType?: CompetitionType;
   opponentRegistrationNumber?: string;
 };
 
@@ -165,6 +170,8 @@ function normalizeTournaments(tournaments: Tournament[]): Tournament[] {
 
     return {
       ...tournament,
+      grade: normalizeGrade(tournament.grade),
+      event: normalizeEvent(tournament.event),
       drawSize,
       drawUrl: tournament.drawUrl ?? "",
       memo: tournament.memo ?? "",
@@ -184,8 +191,8 @@ function migrateLegacyMatches(matches: LegacyMatch[]): Tournament[] {
       id: tournamentId,
       name: match.tournament,
       date: match.date,
-      grade: match.grade,
-      event: match.event,
+      grade: normalizeGrade(match.grade),
+      event: normalizeEvent(match.event),
       drawUrl: "",
       memo: "",
       drawSize,
@@ -209,9 +216,12 @@ function normalizeMatch(match: LegacyMatch, tournamentId: string, drawSize: Draw
     ...match,
     tournamentId,
     drawSize,
-    round: normalizeRound(match.round, drawSize),
-    grade: match.grade as Grade,
-    event: match.event as EventType,
+    round: normalizeRound(match.round, drawSize, match.grade),
+    roundMemo: match.roundMemo ?? "",
+    matchFormat: normalizeMatchFormat(match.matchFormat),
+    competitionType: normalizeCompetitionType(match.competitionType),
+    grade: normalizeGrade(match.grade),
+    event: normalizeEvent(match.event),
     opponentRegistrationNumber: match.opponentRegistrationNumber ?? "",
     opponentMemo: match.opponentMemo ?? "",
     result: match.result ?? null,
@@ -223,24 +233,54 @@ function normalizeMatch(match: LegacyMatch, tournamentId: string, drawSize: Draw
   };
 }
 
+function normalizeGrade(grade: unknown): Grade {
+  if (grade === "4A" || grade === "4B" || grade === "4C" || grade === "4D" || grade === "その他") {
+    return grade;
+  }
+
+  return "4C";
+}
+
+function normalizeEvent(event: unknown): EventType {
+  if (event === "U12男子シングルス" || event === "U14シングルス") return event;
+  return "";
+}
+
+function normalizeMatchFormat(matchFormat: unknown): MatchFormat {
+  if (matchFormat === "singles" || matchFormat === "doubles") return matchFormat;
+  return "";
+}
+
+function normalizeCompetitionType(competitionType: unknown): CompetitionType {
+  if (competitionType === "individual" || competitionType === "team") return competitionType;
+  return "";
+}
+
 function normalizeDrawSize(drawSize?: LegacyDrawSize): DrawSize {
   if (drawSize === "qualifying") return "qualifying";
   return "main";
 }
 
-function normalizeRound(round: LegacyRound | undefined, drawSize: DrawSize): Round {
+function normalizeRound(round: LegacyRound | undefined, drawSize: DrawSize, grade?: unknown): Round {
+  const normalizedGrade = normalizeGrade(grade);
+
   if (drawSize === "qualifying") return "QUALIFYING";
-  if (round === "MAIN") return "R128";
+  if (round === "MAIN") return firstRound(drawSize, normalizedGrade);
   if (
     round === "R128" ||
     round === "R64" ||
     round === "R32" ||
     round === "R16" ||
+    round === "1R" ||
+    round === "2R" ||
+    round === "3R" ||
     round === "QF" ||
     round === "SF" ||
     round === "F"
   ) {
-    return round;
+    return roundOptionsForDraw(drawSize, normalizedGrade).includes(round)
+      ? round
+      : firstRound(drawSize, normalizedGrade);
   }
-  return firstRound(drawSize);
+  return firstRound(drawSize, normalizedGrade);
 }

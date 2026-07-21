@@ -12,7 +12,7 @@ export type TournamentPointResult = {
   label: string;
 };
 
-const approvedTournamentPoints: Record<Exclude<Grade, "4D">, GradePointTable> = {
+const approvedTournamentPoints: Record<Exclude<Grade, "4D" | "その他">, GradePointTable> = {
   "4A": {
     14: { 1: 150, 2: 113, 4: 84, 8: 63, 16: 47, 32: 36, 64: 27, 128: 20, 256: 15, 512: 11, 1024: 8 },
     12: { 1: 75, 2: 56, 4: 42, 8: 32, 16: 24, 32: 18, 64: 13, 128: 10, 256: 8, 512: 6, 1024: 4 },
@@ -35,6 +35,7 @@ const approvedTournament4DPoints: Record<PointAge, Record<Grade4DResult, number>
 export function getApprovedTournamentPoints(tournament: Tournament): TournamentPointResult | null {
   const status = getTournamentStatus(tournament);
   if (status !== "champion" && status !== "eliminated" && status !== "done") return null;
+  if (tournament.grade === "その他" || !tournament.event) return null;
 
   const age = eventPointAge(tournament.event);
   const mainMatches = sortMatchesByRound(tournament.matches, tournament.drawSize).filter(
@@ -76,6 +77,9 @@ function finishPosition(round: Round, status: Tournament["status"]): FinishPosit
     R64: 64,
     R128: 128,
     QUALIFYING: 128,
+    "1R": 128,
+    "2R": 64,
+    "3R": 32,
   };
 
   return positions[round];

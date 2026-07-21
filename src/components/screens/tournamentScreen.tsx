@@ -16,8 +16,9 @@ import {
 import {
   getTournamentStatus,
   matchStatusText,
-  roundLabel,
+  roundDisplayText,
   sortMatchesByRound,
+  tournamentMetaText,
   tournamentProgressText,
 } from "@/lib/tennis";
 import type { MatchRecord, Tournament, TournamentForm } from "@/types/tennis";
@@ -67,7 +68,7 @@ export function TournamentScreen({
     <AppShell bottomPadding={(canAddNextMatch && !hasOpenMatch) || isEditing}>
       <ScreenHeader
         title={tournament.name}
-        subtitle={`${tournament.date} · ${tournament.grade} · ${tournament.event}`}
+        subtitle={tournamentMetaText(tournament)}
         onBack={isEditing ? onCancelEdit : onBack}
         action={
           isEditing ? (
@@ -140,7 +141,7 @@ export function TournamentScreen({
             <div>
               <CardTitle>{tournamentProgressText(tournament)}</CardTitle>
               <CardDescription className="mt-2 text-slate-400">
-                {tournament.date} · {tournament.grade} · {tournament.event}
+                {tournamentMetaText(tournament)}
               </CardDescription>
             </div>
             <TournamentStatusBadge status={status} />
@@ -190,8 +191,8 @@ export function TournamentScreen({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-slate-400">{roundLabel(match.round)}</p>
-                    <p className="mt-2 text-lg font-semibold">vs {match.opponent || "相手未定"}</p>
+                    <p className="text-sm font-semibold text-slate-400">{roundDisplayText(match)}</p>
+                    <p className="mt-2 text-lg font-semibold">vs {match.opponent || "対戦相手未入力"}</p>
                     <p className="mt-1 text-sm text-slate-400">{matchStatusText(match)}</p>
                   </div>
                   <ResultBadge result={match.result} status={match.status} />

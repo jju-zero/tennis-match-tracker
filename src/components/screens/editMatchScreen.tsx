@@ -13,10 +13,15 @@ import {
   inputClass,
 } from "@/components/tennis/appLayout";
 import {
+  competitionTypeLabel,
+  competitionTypeOptions,
   drawSizeOptions,
   drawSizeLabel,
+  firstRound,
   firstServeRate,
-  mainRoundOptions,
+  matchFormatLabel,
+  matchFormatOptions,
+  roundOptionsForDraw,
   returnRate,
   roundLabel,
   sideRate,
@@ -42,6 +47,12 @@ export function EditMatchScreen({
   onLookupOpponent: () => void;
   onSave: () => void;
 }) {
+  const isOtherGrade = form.grade === "その他";
+  const mainRounds = roundOptionsForDraw("main", form.grade);
+  const roundText = [roundLabel(form.round, form.grade), form.roundMemo.trim()]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <AppShell bottomPadding>
       <ScreenHeader title="試合を編集" subtitle={`vs ${form.opponent || "相手未入力"}`} onBack={onBack} />
@@ -62,10 +73,12 @@ export function EditMatchScreen({
               <dt className="text-slate-500">グレード</dt>
               <dd className="mt-1 font-semibold text-slate-100">{form.grade}</dd>
             </div>
-            <div className="col-span-2">
-              <dt className="text-slate-500">種目</dt>
-              <dd className="mt-1 font-semibold text-slate-100">{form.event}</dd>
-            </div>
+            {!isOtherGrade && (
+              <div className="col-span-2">
+                <dt className="text-slate-500">種目</dt>
+                <dd className="mt-1 font-semibold text-slate-100">{form.event}</dd>
+              </div>
+            )}
           </dl>
         </section>
 
@@ -79,7 +92,7 @@ export function EditMatchScreen({
                   onChange({
                     ...form,
                     drawSize,
-                    round: drawSize === "qualifying" ? "QUALIFYING" : "R128",
+                    round: firstRound(drawSize, form.grade),
                   })
                 }
               >
@@ -92,17 +105,96 @@ export function EditMatchScreen({
         {form.drawSize === "main" && (
           <Field label="ラウンド" hint="実際の開始ラウンドを選択">
             <div className="grid grid-cols-3 gap-2">
-              {mainRoundOptions.map((round) => (
+              {mainRounds.map((round) => (
                 <ChoiceButton
                   key={round}
                   selected={form.round === round}
                   onClick={() => onChange({ ...form, round })}
                 >
-                  {roundLabel(round)}
+                  {roundLabel(round, form.grade)}
                 </ChoiceButton>
               ))}
             </div>
           </Field>
+        )}
+
+        <section className="space-y-3 rounded-2xl border border-slate-700 bg-[#202b3d] p-4">
+          <SectionTitle>試合情報</SectionTitle>
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <dt className="text-slate-500">ドロー</dt>
+              <dd className="mt-1 font-semibold text-slate-100">
+                {drawSizeLabel(form.drawSize)} · {roundText}
+              </dd>
+            </div>
+            {isOtherGrade && (
+              <>
+                <div>
+                  <dt className="text-slate-500">形式</dt>
+                  <dd className="mt-1 font-semibold text-slate-100">{matchFormatLabel(form.matchFormat)}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">大会区分</dt>
+                  <dd className="mt-1 font-semibold text-slate-100">{competitionTypeLabel(form.competitionType)}</dd>
+                </div>
+              </>
+            )}
+          </dl>
+        </section>
+
+        {isOtherGrade && (
+          <section className="space-y-5 rounded-2xl border border-slate-700 bg-[#202b3d] p-4">
+            <SectionTitle>その他大会メモ</SectionTitle>
+
+            <Field label="形式" hint="任意">
+              <div className="grid grid-cols-3 gap-2">
+                <ChoiceButton
+                  selected={form.matchFormat === ""}
+                  onClick={() => onChange({ ...form, matchFormat: "" })}
+                >
+                  未選択
+                </ChoiceButton>
+                {matchFormatOptions.map((matchFormat) => (
+                  <ChoiceButton
+                    key={matchFormat}
+                    selected={form.matchFormat === matchFormat}
+                    onClick={() => onChange({ ...form, matchFormat })}
+                  >
+                    {matchFormatLabel(matchFormat)}
+                  </ChoiceButton>
+                ))}
+              </div>
+            </Field>
+
+            <Field label="大会区分" hint="任意">
+              <div className="grid grid-cols-3 gap-2">
+                <ChoiceButton
+                  selected={form.competitionType === ""}
+                  onClick={() => onChange({ ...form, competitionType: "" })}
+                >
+                  未選択
+                </ChoiceButton>
+                {competitionTypeOptions.map((competitionType) => (
+                  <ChoiceButton
+                    key={competitionType}
+                    selected={form.competitionType === competitionType}
+                    onClick={() => onChange({ ...form, competitionType })}
+                  >
+                    {competitionTypeLabel(competitionType)}
+                  </ChoiceButton>
+                ))}
+              </div>
+            </Field>
+
+            <Field label="ラウンドメモ" hint="任意">
+              <Input
+                value={form.roundMemo}
+                placeholder="例：予選128R、団体戦1回戦、順位戦"
+                onChange={(event) => onChange({ ...form, roundMemo: event.target.value })}
+                className={inputClass(false)}
+              />
+            </Field>
+          </section>
         )}
 
         <Field label="登録番号" hint="任意">
@@ -129,10 +221,10 @@ export function EditMatchScreen({
           {lookupMessage && <p className="text-sm text-slate-400">{lookupMessage}</p>}
         </Field>
 
-        <Field label="相手の名前" required error={errors.opponent}>
+        <Field label={isOtherGrade ? "相手 / 学校名" : "相手の名前"} required={!isOtherGrade} hint={isOtherGrade ? "任意" : undefined} error={errors.opponent}>
           <Input
             value={form.opponent}
-            placeholder="名前を入力"
+            placeholder={isOtherGrade ? "名前、学校名、対戦校など" : "名前を入力"}
             onChange={(event) => onChange({ ...form, opponent: event.target.value })}
             className={inputClass(Boolean(errors.opponent))}
           />

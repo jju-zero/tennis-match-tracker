@@ -68,6 +68,8 @@ export function TournamentFormFields({
   errors: Record<string, string>;
   onChange: (next: TournamentForm) => void;
 }) {
+  const isOtherGrade = form.grade === "その他";
+
   return (
     <div className="space-y-5">
       <Field label="日付" required error={errors.date}>
@@ -92,12 +94,18 @@ export function TournamentFormFields({
       </Field>
 
       <Field label="グレード" required error={errors.grade}>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {gradeOptions.map((grade) => (
             <ChoiceButton
               key={grade}
               selected={form.grade === grade}
-              onClick={() => onChange({ ...form, grade })}
+              onClick={() =>
+                onChange({
+                  ...form,
+                  grade,
+                  event: grade === "その他" ? "" : form.event || eventOptions[0],
+                })
+              }
             >
               {grade}
             </ChoiceButton>
@@ -105,19 +113,30 @@ export function TournamentFormFields({
         </div>
       </Field>
 
-      <Field label="種目" required error={errors.event}>
-        <div className="grid gap-2">
-          {eventOptions.map((event) => (
-            <ChoiceButton
-              key={event}
-              selected={form.event === event}
-              onClick={() => onChange({ ...form, event })}
-            >
-              {event}
-            </ChoiceButton>
-          ))}
+      {!isOtherGrade && (
+        <Field label="種目" required error={errors.event}>
+          <div className="grid gap-2">
+            {eventOptions.map((event) => (
+              <ChoiceButton
+                key={event}
+                selected={form.event === event}
+                onClick={() => onChange({ ...form, event })}
+              >
+                {event}
+              </ChoiceButton>
+            ))}
+          </div>
+        </Field>
+      )}
+
+      {isOtherGrade && (
+        <div className="rounded-2xl border border-slate-700 bg-[#202b3d] p-4 text-sm leading-6 text-slate-300">
+          <p className="font-semibold text-slate-100">種目</p>
+          <p className="mt-1">
+            その他では U12 / U14 は使いません。シングルス / ダブルスは試合登録画面で選択します。
+          </p>
         </div>
-      </Field>
+      )}
 
       <Field label="ドローURL" hint="任意">
         <Input
