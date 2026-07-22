@@ -13,6 +13,7 @@ import {
 import {
   buildSummary,
   getTournamentStatus,
+  sortTournamentsByDate,
   tournamentMetaText,
 } from "@/lib/tennis";
 import { getApprovedTournamentPoints } from "@/lib/kanto-points";
@@ -36,6 +37,8 @@ export function HomeScreen({
   onReport: () => void;
   onOpenTournament: (tournament: Tournament) => void;
 }) {
+  const sortedTournaments = sortTournamentsByDate(tournaments);
+
   return (
     <AppShell bottomPadding>
       <header className="flex items-start justify-between gap-4">
@@ -68,14 +71,14 @@ export function HomeScreen({
 
       <section className="space-y-3">
         <SectionTitle>大会一覧</SectionTitle>
-        {tournaments.length === 0 ? (
+        {sortedTournaments.length === 0 ? (
           <EmptyState
             title="まだ大会記録がありません"
             description="下のボタンから最初の大会を作成して、試合を記録してください。"
           />
         ) : (
           <div className="space-y-3">
-            {tournaments.map((tournament) => (
+            {sortedTournaments.map((tournament) => (
               <TournamentCard
                 key={tournament.id}
                 tournament={tournament}

@@ -190,6 +190,15 @@ export function sortMatchesByRecent(matches: MatchRecord[]) {
   });
 }
 
+export function sortTournamentsByDate(tournaments: Tournament[]) {
+  return [...tournaments].sort((a, b) => {
+    const dateDiff = tournamentDateTime(b) - tournamentDateTime(a);
+    if (dateDiff !== 0) return dateDiff;
+
+    return tournamentCreatedAt(b) - tournamentCreatedAt(a);
+  });
+}
+
 function matchDateTime(match: MatchRecord) {
   const value = Date.parse(match.date);
   return Number.isNaN(value) ? 0 : value;
@@ -197,6 +206,16 @@ function matchDateTime(match: MatchRecord) {
 
 function matchCreatedAt(match: MatchRecord) {
   const timestamp = match.id.match(/^m-(\d+)/)?.[1];
+  return timestamp ? Number(timestamp) : 0;
+}
+
+function tournamentDateTime(tournament: Tournament) {
+  const value = Date.parse(tournament.date);
+  return Number.isNaN(value) ? 0 : value;
+}
+
+function tournamentCreatedAt(tournament: Tournament) {
+  const timestamp = tournament.id.match(/^t-(\d+)/)?.[1];
   return timestamp ? Number(timestamp) : 0;
 }
 
