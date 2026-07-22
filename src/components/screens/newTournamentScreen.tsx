@@ -73,12 +73,12 @@ export function TournamentFormFields({
   return (
     <div className="space-y-5">
       <Field label="日付" required error={errors.date}>
-        <div className="relative">
+        <div className="relative min-w-0">
           <Input
             type="date"
             value={form.date}
             onChange={(event) => onChange({ ...form, date: event.target.value })}
-            className={inputClass(Boolean(errors.date))}
+            className={`${inputClass(Boolean(errors.date))} block max-w-full appearance-none pr-10`}
           />
           <CalendarDays className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
         </div>
