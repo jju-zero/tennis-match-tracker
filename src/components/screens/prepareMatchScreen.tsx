@@ -122,6 +122,12 @@ export function PrepareMatchScreen({
                 </ChoiceButton>
               ))}
             </div>
+            {!isOtherGrade && (
+              <p className="text-sm leading-6 text-slate-400">
+                ポイントは最後に記録した本戦ラウンドで計算します。初戦敗退なら大会ドローの開始人数に合わせて
+                R128 / R64 / R32 を選択してください。
+              </p>
+            )}
           </Field>
         )}
 

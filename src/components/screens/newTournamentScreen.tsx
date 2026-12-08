@@ -133,7 +133,7 @@ export function TournamentFormFields({
         <div className="rounded-2xl border border-slate-700 bg-[#202b3d] p-4 text-sm leading-6 text-slate-300">
           <p className="font-semibold text-slate-100">種目</p>
           <p className="mt-1">
-            その他では U12 / U14 は使いません。シングルス / ダブルスは試合登録画面で選択します。
+            その他では U14 / U16 は使いません。シングルス / ダブルスは試合登録画面で選択します。
           </p>
         </div>
       )}

@@ -35,7 +35,7 @@ export const emptyStats: Stats = {
 };
 
 export const gradeOptions: Grade[] = ["4A", "4B", "4C", "4D", "その他"];
-export const eventOptions: Exclude<EventType, "">[] = ["U12男子シングルス", "U14シングルス"];
+export const eventOptions: Exclude<EventType, "">[] = ["U14シングルス", "U16シングルス"];
 export const drawSizeOptions: DrawSize[] = ["qualifying", "main"];
 export const mainRoundOptions: Round[] = ["R128", "R64", "R32", "R16", "QF", "SF", "F"];
 export const otherMainRoundOptions: Round[] = ["1R", "2R", "3R", "QF", "SF", "F"];
@@ -47,7 +47,7 @@ export function createDefaultTournamentForm(): TournamentForm {
     date: getTodayString(),
     tournament: "",
     grade: "4C",
-    event: "U12男子シングルス",
+    event: "U14シングルス",
     drawUrl: "",
     memo: "",
   };
@@ -67,7 +67,7 @@ export function createEditMatchForm(match?: MatchRecord | null): EditMatchForm {
     date: match?.date ?? getTodayString(),
     tournament: match?.tournament ?? "",
     grade,
-    event: match?.event ?? "U12男子シングルス",
+    event: match?.event ?? "U14シングルス",
     drawUrl: "",
     memo: "",
     drawSize,

@@ -242,7 +242,7 @@ function normalizeGrade(grade: unknown): Grade {
 }
 
 function normalizeEvent(event: unknown): EventType {
-  if (event === "U12男子シングルス" || event === "U14シングルス") return event;
+  if (event === "U14シングルス" || event === "U16シングルス") return event;
   return "";
 }
 

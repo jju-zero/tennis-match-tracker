@@ -10,7 +10,7 @@ export type Screen =
   | "edit";
 
 export type Grade = "4A" | "4B" | "4C" | "4D" | "その他";
-export type EventType = "" | "U12男子シングルス" | "U14シングルス";
+export type EventType = "" | "U14シングルス" | "U16シングルス";
 export type Result = "win" | "loss" | null;
 export type Trend = "up" | "down" | "flat";
 export type DrawSize = "qualifying" | "main";
